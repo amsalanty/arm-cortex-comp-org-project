@@ -10,7 +10,7 @@
 - Q3 Thumb program: unsigned 32-bit division by shift-and-subtract, printing quotient and remainder (programs/Q3.s, Q3.dump)
 
 **Aya Noaman**
-- 
+- Q2 Tumb program (programs/Q2.s, Q2.dump)
 
 ## CP2
 

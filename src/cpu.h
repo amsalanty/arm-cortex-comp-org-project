@@ -1,4 +1,5 @@
-#pragma once
+#ifndef CPU_H
+#define CPU_H
 #include <cstdint>
 
 struct Cpu {
@@ -10,3 +11,4 @@ struct Cpu {
 };
 
 extern Cpu Core;
+#endif

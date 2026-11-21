@@ -15,6 +15,8 @@ struct Cpu {
     uint64_t instret; // instructions retired, for --max-instr
 };
 
+extern Cpu cpu;
+
 struct MemWrite {
     uint32_t addr;
     int size;

@@ -7,5 +7,8 @@
 // - Output: FAULT <type> at pc=0x%08x on stderr, exit status 255.
 // - A faulting instruction gets no trace line: fault() exits before the loop writes one.
 #pragma once
+#include <cstdint> 
 
+
+extern uint32_t fault_pc;
 [[noreturn]] void fault(const char* type);  // prints FAULT <type> at pc=... and exits 255

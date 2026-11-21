@@ -13,6 +13,10 @@
 
 
 #include "cpu.h"
+#include "decoder.h"
+#include "svc.h"
+#include "trace.h"
+#include <cstdlib>
 
 Cpu cpu;  // the one definition of the extern in cpu.h; as a global it starts all-zero
 
@@ -35,5 +39,37 @@ void reset()
     cpu.n = cpu.z = cpu.c = cpu.v = false;
     cpu.branched = false;
     cpu.instret = 0;
-    
+
+}
+
+// One instruction: fetch, decode, execute, advance pc, retire, trace.
+void step() {
+    uint32_t pc = cpu.r[15];
+    fault_pc = pc;                          // any fault from here on reports this instruction
+
+    uint16_t h = fetch16(pc);
+    uint16_t h2 = 0;
+    if (is32(h)) h2 = fetch16(pc + 2);      // 32-bit (BL): its second halfword
+
+    Inst in = decode(pc, h, h2);
+
+    uint32_t before[16];                    // registers before, so the trace can show changes
+    for (int i = 0; i < 16; i++) {
+        before[i] = cpu.r[i];
+    }
+    writes.clear();                         // only this instruction's stores
+    int exit_status = -1;                   // set by SVC EXIT
+
+    if (in.op == UNDEF) fault("UNDEFINED");
+    else if (in.op == SVC) exit_status = svc(in.imm);
+    else if (in.op == NOP) { }
+    else if (!exec_mem(cpu, in) && !exec_alu_branch(cpu, in)) fault("UNDEFINED");
+
+    if (!cpu.branched) cpu.r[15] = pc + in.size;  // branches set pc themselves
+    cpu.branched = false;
+
+    cpu.instret++;                          // it retired: count it, then trace it
+    trace_step(pc, h, h2, in.size, before);
+
+    if (exit_status >= 0) exit(exit_status);
 }

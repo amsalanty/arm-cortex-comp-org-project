@@ -68,5 +68,6 @@ Inst decode(uint32_t addr, uint16_t h, uint16_t h2);
 string disasm(const Inst& in);
 void disassemble(uint32_t start, uint32_t end);
 bool exec_mem(Cpu& c, const Inst& in);
+bool exec_alu_branch(Cpu& c, const Inst& in);  // Part B: ALU and branches; false if not its op
 
 #endif

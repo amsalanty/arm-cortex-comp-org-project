@@ -1,20 +1,49 @@
-// trace.cpp: the --trace writer. Owner: Member C.
+// trace.cpp: one trace line per retired instruction (foundation plan, step 6). Owner: Member C.
 //
-// Defines the two functions declared in src/trace.h:
-// - trace_open(path): open the file named by --trace. Without --trace, trace_step() writes
-//   nothing.
-// - trace_step(pc, h, h2, size, before): one line for the instruction that just retired.
-//
-// Line format (from the public tests' expected.trace files):
-//   00000110 b510 sp=2003fff8 [2003fff8]=00000000 [2003fffc]=0000010b NZCV=0000
-// - pc as 8 lowercase hex digits.
-// - The encoding: h as 4 hex digits, or h then h2 as 8 digits when size is 4 (BL).
-// - Each register whose value differs from before[], in the order r0..r12, sp, lr,
-//   as r0=0000012c / sp=... / lr=... (pc is never listed).
-// - Each entry of `writes`, sorted by address, as [addr]=value with 2, 4 or 8 hex digits for
-//   a byte, halfword or word store.
-// - NZCV=xxxx, always.
-// - A faulting instruction gets no line (fault() exits before step() calls this).
-// - SVC EXIT still gets its line: step() traces it before exiting.
-//
-// Check every line against refiss with its Compare box.
+// Line format (handout section 7, matches refiss):
+//   <pc> <encoding> <changes> NZCV=<flags>
+// - Changed registers in the order r0..r12, sp, lr.
+// - Then memory writes in address order, as [addr]=value.
+// - A faulting instruction gets no line (fault() exits before step() calls trace_step).
+#include "trace.h"
+#include "cpu.h"
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+
+static FILE* trace_file = nullptr;  // stays null without --trace: then trace_step does nothing
+
+static const char* const NAMES[15] = {
+    "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7",
+    "r8", "r9", "r10", "r11", "r12", "sp", "lr"
+};
+
+void trace_open(const char* path) {
+    trace_file = fopen(path, "w");
+    if (!trace_file) {
+        perror(path);   // e.g. "out/t.txt: No such file or directory"
+        exit(2);        // a bad command line, like the other option errors
+    }
+}
+
+void trace_step(uint32_t pc, uint16_t h, uint16_t h2, int size, const uint32_t before[16]) {
+    if (!trace_file) return;
+
+    // pc and the encoding: 4 hex digits, or 8 for a 32-bit instruction (BL)
+    if (size == 4) fprintf(trace_file, "%08x %04x%04x", (unsigned)pc, h, h2);
+    else           fprintf(trace_file, "%08x %04x", (unsigned)pc, h);
+
+    // registers that changed, r0..r12, sp, lr (pc is never listed)
+    for (int i = 0; i < 15; i++) {
+        if (cpu.r[i] != before[i]) fprintf(trace_file, " %s=%08x", NAMES[i], (unsigned)cpu.r[i]);
+    }
+
+    // this instruction's stores, lowest address first; 2, 4 or 8 hex digits by size
+    stable_sort(writes.begin(), writes.end(),
+                [](const MemWrite& a, const MemWrite& b) { return a.addr < b.addr; });
+    for (const MemWrite& w : writes) {
+        fprintf(trace_file, " [%08x]=%0*x", (unsigned)w.addr, w.size * 2, (unsigned)w.val);
+    }
+
+    fprintf(trace_file, " NZCV=%d%d%d%d\n", cpu.n, cpu.z, cpu.c, cpu.v);
+}

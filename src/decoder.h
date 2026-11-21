@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <string>
+#include "cpu.h"
 using namespace std;
 
 enum Op

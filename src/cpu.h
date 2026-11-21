@@ -24,4 +24,6 @@ struct MemWrite {
 };
 extern vector<MemWrite> writes;  // stores add to this, the trace prints it sorted and clears it
 
+void reset();  // power-on state from the vector table; call after load_program()
+
 #endif

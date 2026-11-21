@@ -31,7 +31,7 @@ static uint8_t* ram_byte_at(uint32_t addr) {
 // Checking only the first byte is enough for aligned accesses: every region base and size
 // is a multiple of 4, so an aligned 2- or 4-byte access can never straddle a region's end.
 
-// ---- Part 2: reads (little-endian, zero-extended) ----
+// reads (little-endian, zero-extended) ----
 
 uint32_t read8(uint32_t addr) {
     uint8_t* p = byte_at(addr);
@@ -79,7 +79,7 @@ void write32(uint32_t addr, uint32_t v) {
     p[3] = (v >> 24) & 0xFF;
 }
 
-// ---- Part 4: instruction fetch and the raw peek for --disasm ----
+// ----instruction fetch and the raw peek for --disasm ----
 
 uint16_t fetch16(uint32_t pc) {
     return (uint16_t)read16(pc);
@@ -93,7 +93,7 @@ uint16_t peek16(uint32_t addr) {
     return (lo ? lo[0] : 0) | (hi ? hi[0] : 0) << 8;
 }
 
-// ---- Part 5: loading and reset ----
+// ----loading and reset ----
 
 // The loader is the only thing allowed to fill ROM; initialised .data goes into RAM.
 bool load_byte(uint32_t addr, uint8_t value) {

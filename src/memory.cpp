@@ -17,7 +17,7 @@ static uint8_t ram[RAM_SIZE];
 // Address -> pointer to that byte, or nullptr if it is in neither region.
 // Unsigned subtraction wraps, so one compare per region covers both ends.
 static uint8_t* byte_at(uint32_t addr) {
-    if (addr - ROM_BASE < ROM_SIZE) return &rom[addr - ROM_BASE];
+    if (addr < ROM_SIZE) return &rom[addr];
     if (addr - RAM_BASE < RAM_SIZE) return &ram[addr - RAM_BASE];
     return nullptr;
 }
@@ -33,24 +33,24 @@ static uint8_t* ram_byte_at(uint32_t addr) {
 
 // reads (little-endian, zero-extended) ----
 
-uint32_t read8(uint32_t addr) {
+uint8_t read8(uint32_t addr) {
     uint8_t* p = byte_at(addr);
     if (!p) fault("BUS");
     return p[0];
 }
 
-uint32_t read16(uint32_t addr) {
+uint16_t read16(uint32_t addr) {
     if (addr & 1) fault("UNALIGNED");
     uint8_t* p = byte_at(addr);
     if (!p) fault("BUS");
-    return p[0] | (uint32_t)p[1] << 8;
+    return (uint16_t)p[0] | (uint16_t)p[1] << 8;
 }
 
 uint32_t read32(uint32_t addr) {
     if (addr & 3) fault("UNALIGNED");
     uint8_t* p = byte_at(addr);
     if (!p) fault("BUS");
-    return p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
 }
 
 // ---- Part 3: writes (RAM only) ----
@@ -79,11 +79,6 @@ void write32(uint32_t addr, uint32_t v) {
     p[3] = (v >> 24) & 0xFF;
 }
 
-// ----instruction fetch and the raw peek for --disasm ----
-
-uint16_t fetch16(uint32_t pc) {
-    return (uint16_t)read16(pc);
-}
 
 // Never faults. An unmapped byte reads as 0, so an odd address on the last byte of a region
 // (e.g. 0x2003FFFF) never reads past the end of the array.

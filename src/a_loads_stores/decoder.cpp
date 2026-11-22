@@ -2,21 +2,23 @@
 #include <cstdio>
 using namespace std;
 
-static const char* R[16] = {"r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "sl", "fp", "ip", "sp", "lr", "pc"};	// objdump's names for r10-r12
+// objdump uses sl/fp/ip for r10-r12
+static const char* R[16] = {"r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "sl", "fp", "ip", "sp", "lr", "pc"};
 
-// sign-extend the low `bits` bits of val
+// e.g. sext(0x1FE, 9) = 0xFFFFFFFE (-2)
 static uint32_t sext(uint32_t val, int bits)
 {
-	uint32_t sign = 1u << (bits - 1);	// only the sign bit set
+	uint32_t sign = 1u << (bits - 1);
 	return (val ^ sign) - sign;
 }
 
+// 11101, 11110, 11111
 bool is32(uint16_t h)
 {
-	return (h >> 11) >= 0x1D;	// 11101, 11110, 11111
+	return (h >> 11) >= 0x1D;
 }
 
-// objdump's text for real M0 instructions outside our subset (they still fault UNDEFINED)
+// real M0 instructions outside the subset, only so --disasm matches objdump
 static string other16(uint16_t h)
 {
 	char buf[32];
@@ -65,11 +67,9 @@ Inst decode(uint32_t addr, uint16_t h, uint16_t h2)
 	in.addr = addr;
 	if (is32(h))
 	{
-		// BL is the only 32-bit instruction we run. Anything else keeps size 2, so a literal
-		// like 0xFFFF1234 in .text can't swallow the next instruction in --disasm.
-		// Running it still faults UNDEFINED since op stays UNDEF.
 		if ((h & 0xF800) == 0xF000 && (h2 & 0xD000) == 0xD000)
 		{
+			// bl, offset = S:I1:I2:imm10:imm11:0 (manual A6-113)
 			in.size = 4;
 			uint32_t s = h >> 10 & 1;
 			uint32_t i1 = !((h2 >> 13 & 1) ^ s);
@@ -80,6 +80,7 @@ Inst decode(uint32_t addr, uint16_t h, uint16_t h2)
 		}
 		else
 		{
+			// leave size at 2, otherwise a literal like 0xFFFF1234 eats the next instruction in --disasm
 			in.text = other32(h, h2);
 		}
 		return in;
@@ -91,37 +92,36 @@ Inst decode(uint32_t addr, uint16_t h, uint16_t h2)
 	int imm8 = h & 0xFF;
 	switch (h >> 11)
 	{
-		case 0x00:
+		case 0x00:	// lsls rd, rm, #imm5
 			in.op = LSL_I;
 			in.rd = lo;
 			in.rm = mid;
 			in.imm = imm5;
 			break;
-		case 0x01:
+		case 0x01:	// lsrs rd, rm, #imm5, #0 means 32
 			in.op = LSR_I;
 			in.rd = lo;
 			in.rm = mid;
 			in.imm = imm5 ? imm5 : 32;
 			break;
-		case 0x02:
+		case 0x02:	// asrs, same as lsrs
 			in.op = ASR_I;
 			in.rd = lo;
 			in.rm = mid;
 			in.imm = imm5 ? imm5 : 32;
 			break;
-		case 0x03:
-			// ADD_R, SUB_R, ADD_I3, SUB_I3 are in encoding order (bits 10:9)
+		case 0x03:	// adds/subs reg or #imm3
 			in.op = Op(ADD_R + (h >> 9 & 3));
 			in.rd = lo;
 			in.rn = mid;
 			in.rm = h >> 6 & 7;
 			in.imm = h >> 6 & 7;
 			break;
+		// movs/cmp/adds/subs rd, #imm8
 		case 0x04:
 		case 0x05:
 		case 0x06:
 		case 0x07:
-			// MOV_I, CMP_I, ADD_I8, SUB_I8
 			in.op = Op(MOV_I + (h >> 11 & 3));
 			in.rd = top;
 			in.rn = top;
@@ -130,7 +130,7 @@ Inst decode(uint32_t addr, uint16_t h, uint16_t h2)
 		case 0x08:
 			if (!(h & 0x400))
 			{
-				// AND ... MVN are in encoding order (bits 9:6); r[rd] = r[rn] op r[rm]
+				// ands ... mvns, rd is also the first operand
 				in.op = Op(AND + (h >> 6 & 15));
 				in.rd = lo;
 				in.rn = lo;
@@ -138,7 +138,8 @@ Inst decode(uint32_t addr, uint16_t h, uint16_t h2)
 			}
 			else
 			{
-				int dn = (h >> 4 & 8) | lo;	// DN:Rdn
+				// hi reg add/cmp/mov and bx/blx, bit 7 is rd's 4th bit
+				int dn = (h >> 4 & 8) | lo;
 				in.rm = h >> 3 & 15;
 				switch (h >> 8 & 3)
 				{
@@ -158,7 +159,7 @@ Inst decode(uint32_t addr, uint16_t h, uint16_t h2)
 						in.rn = dn;
 						break;
 					case 3:
-						if (lo == 0)	// bits 2:0 must be 0
+						if (lo == 0)
 							in.op = (h & 0x80) ? BLX : BX;
 						else
 							in.text = other16(h);
@@ -166,75 +167,77 @@ Inst decode(uint32_t addr, uint16_t h, uint16_t h2)
 				}
 			}
 			break;
-		case 0x09:
+		case 0x09:	// ldr rd, [pc, #imm]
 			in.op = LDR_LIT;
 			in.rd = top;
 			in.imm = imm8 << 2;
 			break;
+		// ldr/str rd, [rn, rm], all 8 sizes
 		case 0x0A:
 		case 0x0B:
-			// STR_R ... LDRSH_R are in encoding order (bits 11:9)
 			in.op = Op(STR_R + (h >> 9 & 7));
 			in.rd = lo;
 			in.rn = mid;
 			in.rm = h >> 6 & 7;
 			break;
-		case 0x0C:
+		// imm5 counts in units of the access size, so words get *4 and halfwords *2
+		case 0x0C:	// str rd, [rn, #imm]
 			in.op = STR_I;
 			in.rd = lo;
 			in.rn = mid;
 			in.imm = imm5 << 2;
 			break;
-		case 0x0D:
+		case 0x0D:	// ldr rd, [rn, #imm]
 			in.op = LDR_I;
 			in.rd = lo;
 			in.rn = mid;
 			in.imm = imm5 << 2;
 			break;
-		case 0x0E:
+		case 0x0E:	// strb
 			in.op = STRB_I;
 			in.rd = lo;
 			in.rn = mid;
 			in.imm = imm5;
 			break;
-		case 0x0F:
+		case 0x0F:	// ldrb
 			in.op = LDRB_I;
 			in.rd = lo;
 			in.rn = mid;
 			in.imm = imm5;
 			break;
-		case 0x10:
+		case 0x10:	// strh
 			in.op = STRH_I;
 			in.rd = lo;
 			in.rn = mid;
 			in.imm = imm5 << 1;
 			break;
-		case 0x11:
+		case 0x11:	// ldrh
 			in.op = LDRH_I;
 			in.rd = lo;
 			in.rn = mid;
 			in.imm = imm5 << 1;
 			break;
-		case 0x12:
+		case 0x12:	// str rd, [sp, #imm]
 			in.op = STR_SP;
 			in.rd = top;
 			in.imm = imm8 << 2;
 			break;
-		case 0x13:
+		case 0x13:	// ldr rd, [sp, #imm]
 			in.op = LDR_SP;
 			in.rd = top;
 			in.imm = imm8 << 2;
 			break;
-		case 0x14:
+		case 0x14:	// adr
 			in.op = ADR;
 			in.rd = top;
 			in.imm = imm8 << 2;
 			break;
-		case 0x15:
+		case 0x15:	// add rd, sp, #imm
 			in.op = ADD_SPI;
 			in.rd = top;
 			in.imm = imm8 << 2;
 			break;
+		// 1011: add/sub sp, extends, push/pop, rev, nop
 		case 0x16:
 		case 0x17:
 			if ((h & 0xFF00) == 0xB000)
@@ -244,7 +247,6 @@ Inst decode(uint32_t addr, uint16_t h, uint16_t h2)
 			}
 			else if ((h & 0xFF00) == 0xB200)
 			{
-				// SXTH, SXTB, UXTH, UXTB are in encoding order (bits 7:6)
 				in.op = Op(SXTH + (h >> 6 & 3));
 				in.rd = lo;
 				in.rm = mid;
@@ -252,12 +254,12 @@ Inst decode(uint32_t addr, uint16_t h, uint16_t h2)
 			else if ((h & 0xFE00) == 0xB400)
 			{
 				in.op = PUSH;
-				in.list = imm8 | (h >> 8 & 1) << 14;	// R bit = lr
+				in.list = imm8 | (h >> 8 & 1) << 14;	// bit 8 = lr
 			}
 			else if ((h & 0xFE00) == 0xBC00)
 			{
 				in.op = POP;
-				in.list = imm8 | (h >> 8 & 1) << 15;	// P bit = pc
+				in.list = imm8 | (h >> 8 & 1) << 15;	// bit 8 = pc
 			}
 			else if ((h & 0xFFC0) == 0xBA00)
 			{
@@ -274,16 +276,17 @@ Inst decode(uint32_t addr, uint16_t h, uint16_t h2)
 				in.text = other16(h);
 			}
 			break;
-		case 0x18:
+		case 0x18:	// stmia
 			in.op = STM;
 			in.rn = top;
 			in.list = imm8;
 			break;
-		case 0x19:
+		case 0x19:	// ldmia
 			in.op = LDM;
 			in.rn = top;
 			in.list = imm8;
 			break;
+		// b<cond>, but cond 1111 is svc and 1110 is udf
 		case 0x1A:
 		case 0x1B:
 			in.cond = h >> 8 & 15;
@@ -294,7 +297,7 @@ Inst decode(uint32_t addr, uint16_t h, uint16_t h2)
 			}
 			else if (in.cond == 14)
 			{
-				in.text = other16(h);	// UDF
+				in.text = other16(h);
 			}
 			else
 			{
@@ -302,7 +305,7 @@ Inst decode(uint32_t addr, uint16_t h, uint16_t h2)
 				in.imm = sext(imm8 << 1, 9);
 			}
 			break;
-		case 0x1C:
+		case 0x1C:	// b
 			in.op = B;
 			in.imm = sext((h & 0x7FF) << 1, 12);
 			break;
@@ -327,6 +330,7 @@ static string reglist(int list)
 
 string disasm(const Inst& in)
 {
+	// same order as the enum
 	static const char* dp[16] = {"ands", "eors", "lsls", "lsrs", "asrs", "adcs", "sbcs", "rors", "tst", "negs", "cmp", "cmn", "orrs", "muls", "bics", "mvns"};
 	static const char* rr[8] = {"str", "strh", "strb", "ldrsb", "ldr", "ldrh", "ldrb", "ldrsh"};
 	static const char* ext[4] = {"sxth", "sxtb", "uxth", "uxtb"};
@@ -339,7 +343,7 @@ string disasm(const Inst& in)
 	switch (in.op)
 	{
 		case LSL_I:
-			if (in.imm == 0)
+			if (in.imm == 0)	// that's how movs rd, rm is encoded
 				snprintf(buf, sizeof buf, "movs\t%s, %s", d, m);
 			else
 				snprintf(buf, sizeof buf, "lsls\t%s, %s, #%u", d, m, in.imm);
@@ -374,6 +378,7 @@ string disasm(const Inst& in)
 		case SUB_I8:
 			snprintf(buf, sizeof buf, "subs\t%s, #%u", d, in.imm);
 			break;
+		// objdump prints these with two operands, even muls
 		case AND:
 		case EOR:
 		case LSL_R:
@@ -399,7 +404,7 @@ string disasm(const Inst& in)
 			snprintf(buf, sizeof buf, "cmp\t%s, %s", n, m);
 			break;
 		case MOV_HI:
-			if (in.rd == 8 && in.rm == 8)	// objdump's name for mov r8, r8
+			if (in.rd == 8 && in.rm == 8)	// objdump calls mov r8, r8 nop
 				snprintf(buf, sizeof buf, "nop");
 			else
 				snprintf(buf, sizeof buf, "mov\t%s, %s", d, m);
@@ -413,7 +418,7 @@ string disasm(const Inst& in)
 		case LDR_LIT:
 			snprintf(buf, sizeof buf, "ldr\t%s, [pc, #%u]", d, in.imm);
 			break;
-		case ADR:
+		case ADR:	// objdump never prints adr
 			snprintf(buf, sizeof buf, "add\t%s, pc, #%u", d, in.imm);
 			break;
 		case STR_R:
@@ -477,8 +482,7 @@ string disasm(const Inst& in)
 		case STM:
 			snprintf(buf, sizeof buf, "stmia\t%s!, %s", n, reglist(in.list).c_str());
 			break;
-		case LDM:
-			// no writeback (no !) when the base is also loaded
+		case LDM:	// no ! if rn is in the list, there's no writeback then
 			snprintf(buf, sizeof buf, "ldmia\t%s%s, %s", n, (in.list >> in.rn & 1) ? "" : "!", reglist(in.list).c_str());
 			break;
 		case BCOND:
@@ -502,12 +506,12 @@ string disasm(const Inst& in)
 	return buf;
 }
 
-// one objdump-style line per instruction in [start, end); peek16 never faults
 void disassemble(uint32_t start, uint32_t end)
 {
 	uint32_t addr = start;
 	while (addr < end)
 	{
+		// peek16 instead of fetch16 so a bad address prints junk instead of faulting
 		uint16_t h = peek16(addr);
 		uint16_t h2 = is32(h) ? peek16(addr + 2) : 0;
 		Inst in = decode(addr, h, h2);

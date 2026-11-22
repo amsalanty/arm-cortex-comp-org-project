@@ -25,41 +25,42 @@ static int get_byte() {
         return b;
     }
     fflush(stdout);       // show any prompt before waiting for input
-    return getchar();     // EOF (-1) at the end of the input
+    return getchar();     // -1 at the end of the input
 }
 
 static void unget_byte(int b) {
-    if (b != EOF) pushed.push_back(b);
+    if (b != -1) pushed.push_back(b);
 }
 
 static bool is_space(int b) {
     return b == ' ' || (b >= '\t' && b <= '\r');   // space, \t \n \v \f \r
 }
 
-// GETINT: skip white space, an optional sign, then decimal digits (wrapping mod 2^32).
-// With no digits, nothing after the white space is used up and the result is 0.
+// GETINT: skip white space; record optional sign; decimal digits (wrapping mod 2^32); stop at non digit or -1
 static uint32_t read_int() {
-    int b = get_byte();
-    while (is_space(b)) b = get_byte();
+    int byte = get_byte();
+    while (is_space(byte)) byte = get_byte();
 
     int sign = 0;
-    if (b == '-' || b == '+') {
-        sign = b;
-        b = get_byte();
+    if (byte == '-' || byte == '+') {
+        sign = byte;
+        byte = get_byte();
     }
-    uint32_t v = 0;
+
+    uint32_t value = 0;
     int digits = 0;
-    while (b >= '0' && b <= '9') {
-        v = v * 10 + (b - '0');
+    while (byte >= '0' && byte <= '9') {
+        value = value * 10 + (byte - '0');
         digits++;
-        b = get_byte();
+        byte = get_byte();
     }
-    unget_byte(b);                 // the byte after the number belongs to the next read
+
+    unget_byte(byte);                 // the byte after the number belongs to the next read
     if (digits == 0) {
         if (sign) unget_byte(sign);
         return 0;
     }
-    return sign == '-' ? 0u - v : v;
+    return sign == '-' ? 0u - value : value;
 }
 
 // ---- the services ----
@@ -96,35 +97,40 @@ int svc(uint32_t n) {
 
         case 0x14: {           // GETCHAR: one byte, or -1 at end of input
             int b = get_byte();     // reads exactly one byte from input after waiting for user to type & press Enter
-            r[0] = (b == EOF) ? 0xFFFFFFFFu : (uint32_t)b;
+            r[0] = (b == -1) ? 0xFFFFFFFFu : (uint32_t)b;
             break;
-
-/////////////////////////////////////////////  NOT DONE
         }
 
-        case 0x15:                                   // GETINT
-            r[0] = read_int();
+        case 0x15:            // GETINT
+            r[0] = read_int();  // reads a decimal integer from input, returns 0 if no digits were read
             break;
 
-        case 0x22: {                                 // READ(fd=r0, buf=r1, count=r2) -> bytes read
-            if (r[0] != 0) { r[0] = SVC_EBADF; break; } // stdin only
-            uint32_t buf = r[1], count = r[2], k = 0;
-            while (k < count) {
-                int b = get_byte();
-                if (b == EOF) break;
-                write8(buf + k, (uint32_t)b);        // RAM only, may fault BUS; not logged
-                k++;
+        case 0x22: {            // READ(fd=r0, buf=r1, count=r2) -> bytes read
+            if (r[0] != 0) {    // stdin only, otherwise r[0] = -9 (bad file desc)
+                r[0] = SVC_EBADF;
+                break;
             }
+
+            uint32_t buf = r[1], count = r[2], k = 0;
+
+            for (; k < count; ++k) {
+                int b = get_byte();
+                if (b == -1) break;
+                write8(buf + k, (uint32_t)b);        // RAM only, may fault BUS
+            }
+            
             r[0] = k;
             break;
         }
 
         case 0x23: {                                 // WRITE(fd=r0, buf=r1, count=r2) -> count
-            if (r[0] != 1 && r[0] != 2) { r[0] = SVC_EBADF; break; }  // stdout or stderr only
+            if (r[0] != 1 && r[0] != 2) { r[0] = SVC_EBADF; break; }  // stdout or stderr only otherwise r[0] = -9
+            
             string s;
             for (uint32_t i = 0; i < r[2]; i++) {
                 s += (char)read8(r[1] + i);          // read all first: a BUS fault prints nothing
             }
+
             fwrite(s.data(), 1, s.size(), r[0] == 1 ? stdout : stderr);
             r[0] = r[2];
             break;
@@ -137,27 +143,20 @@ int svc(uint32_t n) {
             break;
         }
 
-        case 0x40:                                   // DUMP_REGS, to stderr
+        case 0x40:            // DUMP_REGS, to stderr
             fflush(stdout);
             fprintf(stderr, "r0=%08x r1=%08x r2=%08x r3=%08x r4=%08x r5=%08x r6=%08x r7=%08x "
                             "r8=%08x r9=%08x r10=%08x r11=%08x r12=%08x sp=%08x lr=%08x pc=%08x "
                             "NZCV=%d%d%d%d\n",
-                    (unsigned)r[0], (unsigned)r[1], (unsigned)r[2], (unsigned)r[3],
-                    (unsigned)r[4], (unsigned)r[5], (unsigned)r[6], (unsigned)r[7],
-                    (unsigned)r[8], (unsigned)r[9], (unsigned)r[10], (unsigned)r[11],
-                    (unsigned)r[12], (unsigned)r[13], (unsigned)r[14], (unsigned)r[15],
-                    cpu.n, cpu.z, cpu.c, cpu.v);
+                            (unsigned)r[0], (unsigned)r[1], (unsigned)r[2], (unsigned)r[3],
+                            (unsigned)r[4], (unsigned)r[5], (unsigned)r[6], (unsigned)r[7],
+                            (unsigned)r[8], (unsigned)r[9], (unsigned)r[10], (unsigned)r[11],
+                            (unsigned)r[12], (unsigned)r[13], (unsigned)r[14], (unsigned)r[15],
+                            cpu.n, cpu.z, cpu.c, cpu.v
+                    );
             break;
 
-        case 0x42:                                   // TRACE_ON: this SVC is traced
-            trace_enable(true);
-            break;
-
-        case 0x43:                                   // TRACE_OFF: this SVC is not
-            trace_enable(false);
-            break;
-
-        default:                                     // no such service
+        default:             // no such service
             fault("UNDEFINED");
     }
     return -1;

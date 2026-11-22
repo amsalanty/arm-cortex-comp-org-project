@@ -6,9 +6,12 @@ vector<MemWrite> instruction_writes;
 // write size bytes (4, 2 or 1) and log it for the trace
 static void store(uint32_t addr, int size, uint32_t val)
 {
-	if (size == 4) write32(addr, val);
-	else if (size == 2) write16(addr, val);
-	else write8(addr, val);
+	if (size == 4)
+		write32(addr, val);
+	else if (size == 2)
+		write16(addr, val);
+	else
+		write8(addr, val);
 	instruction_writes.push_back({addr, size, val});
 }
 
@@ -20,24 +23,60 @@ bool exec_mem(Cpu& cpu, const Inst& in)
 	uint32_t pc = reg[15] + 4;	// reading pc gives the current address + 4
 	switch (in.op)
 	{
-		case LDR_LIT: reg[in.rd] = read32((pc & ~3u) + in.imm); break;
-		case ADR: reg[in.rd] = (pc & ~3u) + in.imm; break;
-		case STR_R: store(reg[in.rn] + reg[in.rm], 4, reg[in.rd]); break;
-		case STRH_R: store(reg[in.rn] + reg[in.rm], 2, reg[in.rd] & 0xffff); break;
-		case STRB_R: store(reg[in.rn] + reg[in.rm], 1, reg[in.rd] & 0xff); break;
-		case LDR_R: reg[in.rd] = read32(reg[in.rn] + reg[in.rm]); break;
-		case LDRH_R: reg[in.rd] = read16(reg[in.rn] + reg[in.rm]); break;
-		case LDRB_R: reg[in.rd] = read8(reg[in.rn] + reg[in.rm]); break;
-		case LDRSH_R: reg[in.rd] = (int16_t)read16(reg[in.rn] + reg[in.rm]); break;
-		case LDRSB_R: reg[in.rd] = (int8_t)read8(reg[in.rn] + reg[in.rm]); break;
-		case STR_I: store(reg[in.rn] + in.imm, 4, reg[in.rd]); break;
-		case STRH_I: store(reg[in.rn] + in.imm, 2, reg[in.rd] & 0xffff); break;
-		case STRB_I: store(reg[in.rn] + in.imm, 1, reg[in.rd] & 0xff); break;
-		case LDR_I: reg[in.rd] = read32(reg[in.rn] + in.imm); break;
-		case LDRH_I: reg[in.rd] = read16(reg[in.rn] + in.imm); break;
-		case LDRB_I: reg[in.rd] = read8(reg[in.rn] + in.imm); break;
-		case STR_SP: store(reg[13] + in.imm, 4, reg[in.rd]); break;
-		case LDR_SP: reg[in.rd] = read32(reg[13] + in.imm); break;
+		case LDR_LIT:
+			reg[in.rd] = read32((pc & ~3u) + in.imm);
+			break;
+		case ADR:
+			reg[in.rd] = (pc & ~3u) + in.imm;
+			break;
+		case STR_R:
+			store(reg[in.rn] + reg[in.rm], 4, reg[in.rd]);
+			break;
+		case STRH_R:
+			store(reg[in.rn] + reg[in.rm], 2, reg[in.rd] & 0xffff);
+			break;
+		case STRB_R:
+			store(reg[in.rn] + reg[in.rm], 1, reg[in.rd] & 0xff);
+			break;
+		case LDR_R:
+			reg[in.rd] = read32(reg[in.rn] + reg[in.rm]);
+			break;
+		case LDRH_R:
+			reg[in.rd] = read16(reg[in.rn] + reg[in.rm]);
+			break;
+		case LDRB_R:
+			reg[in.rd] = read8(reg[in.rn] + reg[in.rm]);
+			break;
+		case LDRSH_R:
+			reg[in.rd] = (int16_t)read16(reg[in.rn] + reg[in.rm]);
+			break;
+		case LDRSB_R:
+			reg[in.rd] = (int8_t)read8(reg[in.rn] + reg[in.rm]);
+			break;
+		case STR_I:
+			store(reg[in.rn] + in.imm, 4, reg[in.rd]);
+			break;
+		case STRH_I:
+			store(reg[in.rn] + in.imm, 2, reg[in.rd] & 0xffff);
+			break;
+		case STRB_I:
+			store(reg[in.rn] + in.imm, 1, reg[in.rd] & 0xff);
+			break;
+		case LDR_I:
+			reg[in.rd] = read32(reg[in.rn] + in.imm);
+			break;
+		case LDRH_I:
+			reg[in.rd] = read16(reg[in.rn] + in.imm);
+			break;
+		case LDRB_I:
+			reg[in.rd] = read8(reg[in.rn] + in.imm);
+			break;
+		case STR_SP:
+			store(reg[13] + in.imm, 4, reg[in.rd]);
+			break;
+		case LDR_SP:
+			reg[in.rd] = read32(reg[13] + in.imm);
+			break;
 		case PUSH:
 		{
 			int count = __builtin_popcount(in.list);
@@ -75,7 +114,8 @@ bool exec_mem(Cpu& cpu, const Inst& in)
 			reg[13] = addr;
 			if (to_pc)
 			{
-				if (!(new_pc & 1)) fault("INVSTATE");
+				if (!(new_pc & 1))
+					fault("INVSTATE");
 				reg[15] = new_pc & ~1u;
 				cpu.branched = true;
 			}
@@ -106,7 +146,8 @@ bool exec_mem(Cpu& cpu, const Inst& in)
 					addr += 4;
 				}
 			}
-			if (!(in.list >> in.rn & 1)) reg[in.rn] = addr;	// writeback only if the base isn't in the list
+			if (!(in.list >> in.rn & 1))	// writeback only if the base isn't in the list
+				reg[in.rn] = addr;
 			break;
 		}
 		default:

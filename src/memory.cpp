@@ -31,11 +31,11 @@ static uint8_t* ram_byte_at(uint32_t addr) {
 // Checking only the first byte is enough for aligned accesses: every region base and size
 // is a multiple of 4, so an aligned 2- or 4-byte access can never straddle a region's end.
 
-// reads (little-endian, zero-extended) ----
+// reads
 
 uint8_t read8(uint32_t addr) {
     uint8_t* p = byte_at(addr);
-    if (!p) fault("BUS");
+    if (!p) fault("BUS");                // bad pointer fault
     return p[0];
 }
 

@@ -39,9 +39,9 @@ void trace_step(uint32_t pc, uint16_t h, uint16_t h2, int size, const uint32_t b
     }
 
     // this instruction's stores, lowest address first; 2, 4 or 8 hex digits by size
-    stable_sort(writes.begin(), writes.end(),
+    stable_sort(instruction_writes.begin(), instruction_writes.end(),
                 [](const MemWrite& a, const MemWrite& b) { return a.addr < b.addr; });
-    for (const MemWrite& w : writes) {
+    for (const MemWrite& w : instruction_writes) {
         fprintf(trace_file, " [%08x]=%0*x", (unsigned)w.addr, w.size * 2, (unsigned)w.val);
     }
 

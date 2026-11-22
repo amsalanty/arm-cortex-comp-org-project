@@ -1,13 +1,13 @@
 #include "decoder.h"
 using namespace std;
 
-vector<MemWrite> writes;
+vector<MemWrite> instruction_writes;
 
 static void store(uint32_t a, int size, uint32_t v) {
     if (size == 4) write32(a, v);
     else if (size == 2) write16(a, v);
     else write8(a, v);
-    writes.push_back({a, size, v});
+    instruction_writes.push_back({a, size, v});
 }
 
 // loads, stores, adr, push, pop, ldm, stm

@@ -22,7 +22,7 @@ struct MemWrite {
     int size;
     uint32_t val;
 };
-extern vector<MemWrite> writes;  // stores add to this; step() clears it before each instruction, the trace prints it sorted
+extern vector<MemWrite> instruction_writes;  // stores add to this; step() clears it before each instruction, the trace prints it sorted
 
 void reset();  // power-on state from the vector table; call after load_program()
 void step();   // runs one instruction: fetch, decode, execute, advance pc, retire, trace

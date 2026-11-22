@@ -3,7 +3,7 @@ using namespace std;
 
 vector<MemWrite> instruction_writes;
 
-// write size bytes (4, 2 or 1) and log it for the trace
+// logging happens here and not in write32/16/8 because svc READ also writes memory and those writes aren't supposed to show up in the trace
 static void store(uint32_t addr, int size, uint32_t val)
 {
 	if (size == 4)
@@ -15,15 +15,14 @@ static void store(uint32_t addr, int size, uint32_t val)
 	instruction_writes.push_back({addr, size, val});
 }
 
-// loads, stores, adr, push, pop, ldm, stm
-// returns false if the instruction isn't one of these
+// false means not ours, step() tries exec_alu_branch next
 bool exec_mem(Cpu& cpu, const Inst& in)
 {
 	uint32_t* reg = cpu.r;
-	uint32_t pc = reg[15] + 4;	// reading pc gives the current address + 4
+	uint32_t pc = reg[15] + 4;
 	switch (in.op)
 	{
-		case LDR_LIT:
+		case LDR_LIT:	// Align(pc, 4) like the manual
 			reg[in.rd] = read32((pc & ~3u) + in.imm);
 			break;
 		case ADR:
@@ -47,7 +46,7 @@ bool exec_mem(Cpu& cpu, const Inst& in)
 		case LDRB_R:
 			reg[in.rd] = read8(reg[in.rn] + reg[in.rm]);
 			break;
-		case LDRSH_R:
+		case LDRSH_R:	// the casts do the sign extension
 			reg[in.rd] = (int16_t)read16(reg[in.rn] + reg[in.rm]);
 			break;
 		case LDRSB_R:
@@ -79,10 +78,10 @@ bool exec_mem(Cpu& cpu, const Inst& in)
 			break;
 		case PUSH:
 		{
+			// lowest reg at the lowest address, so drop sp first and fill upwards
 			int count = __builtin_popcount(in.list);
 			uint32_t addr = reg[13] - 4 * count;
 			reg[13] = addr;
-			// lowest register at the lowest address, lr (bit 14) last
 			for (int i = 0; i < 15; i++)
 			{
 				if (in.list >> i & 1)
@@ -114,6 +113,7 @@ bool exec_mem(Cpu& cpu, const Inst& in)
 			reg[13] = addr;
 			if (to_pc)
 			{
+				// has to fault before pc changes so FAULT reports the pop's own address
 				if (!(new_pc & 1))
 					fault("INVSTATE");
 				reg[15] = new_pc & ~1u;
@@ -146,7 +146,8 @@ bool exec_mem(Cpu& cpu, const Inst& in)
 					addr += 4;
 				}
 			}
-			if (!(in.list >> in.rn & 1))	// writeback only if the base isn't in the list
+			// base in the list keeps the loaded value, no writeback
+			if (!(in.list >> in.rn & 1))
 				reg[in.rn] = addr;
 			break;
 		}

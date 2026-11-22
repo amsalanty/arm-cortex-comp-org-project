@@ -23,38 +23,46 @@ Cpu cpu;  // as a global it starts all-zero
 void reset() {
     cpu.r[13] = read32(0x00000000) & ~3u;   // sp takes word 0, bits 1:0 cleared (word-aligned)
 
-    cpu.r[15] = read32(0x00000004);         // pc takes word 1, bit 0 must be 1 (Thumb)
-    fault_pc = cpu.r[15];                   // stored so an INVSTATE fault reports it unchanged
+    cpu.r[15] = read32(0x00000004);     // pc takes word 1, bit 0 must be 1 (Thumb)
+    fault_pc = cpu.r[15];      // stored so an INVSTATE fault reports it unchanged
     
     if (!(cpu.r[15] & 1)) fault("INVSTATE");
-    cpu.r[15] &= ~1u;                       // pc = the real instruction address
+    cpu.r[15] &= ~1u;          // pc = the real instruction address
 
-    cpu.r[14] = 0xFFFFFFFFu;                // lr = 0xFFFFFFFF
+    cpu.r[14] = 0xFFFFFFFFu;      // lr = 0xFFFFFFFF
 
-    for (int i = 0; i < 13; i++) {          // zero all r0-r12
+    for (int i = 0; i < 13; i++) {       // zero all r0-r12
         cpu.r[i] = 0;
     }
     cpu.n = cpu.z = cpu.c = cpu.v = false;  // all flags clear
-    cpu.branched = false;                   // branched & instret initially none
+    cpu.branched = false;         // branched & instret initially none
     cpu.instret = 0;
 }
 
 // One instruction: fetch, decode, execute, advance pc, retire, trace.
 void step() {
     uint32_t pc = cpu.r[15];
-    fault_pc = pc;                          // any fault from here on reports this instruction
+    fault_pc = pc;    // current instruction for faults in case cpu.r[15] was changed
+    
+    uint32_t registers_before[16];          // original value of registers so the trace can show changes
+    for (int i = 0; i < 16; i++) {
+        registers_before[i] = cpu.r[i];
+    }
 
+    instruction_writes.clear();      // only this instruction's stores for tracing
+
+
+/*********************************************************************************************************
+** FETCH 
+**********************************************************************************************************/
     uint16_t h = fetch16(pc);
     uint16_t h2 = 0;
-    if (is32(h)) h2 = fetch16(pc + 2);      // 32-bit (BL): its second halfword
+    if (is32(h)) h2 = fetch16(pc + 2);      // get second helfword if instruction is BL (32-bit)
 
+/*********************************************************************************************************
+** DECODE 
+**********************************************************************************************************/
     Inst in = decode(pc, h, h2);
-
-    uint32_t before[16];                    // registers before, so the trace can show changes
-    for (int i = 0; i < 16; i++) {
-        before[i] = cpu.r[i];
-    }
-    writes.clear();                         // only this instruction's stores
     int exit_status = -1;                   // set by SVC EXIT
 
     if (in.op == UNDEF) fault("UNDEFINED");
@@ -66,7 +74,7 @@ void step() {
     cpu.branched = false;
 
     cpu.instret++;                          // it retired: count it, then trace it
-    trace_step(pc, h, h2, in.size, before);
+    trace_step(pc, h, h2, in.size, registers_before);
 
     if (exit_status >= 0) exit(exit_status);
 }

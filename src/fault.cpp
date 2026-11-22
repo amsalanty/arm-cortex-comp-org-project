@@ -1,5 +1,3 @@
-// fault.cpp: the one fault handler everyone calls (foundation plan, shared piece 5).
-// Owner: Member C.
 #include "fault.h"
 #include <cstdio>
 #include <cstdlib>

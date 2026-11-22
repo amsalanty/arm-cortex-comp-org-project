@@ -1,10 +1,3 @@
-// memory.cpp: ROM and RAM storage and the read/write functions declared in memory.h
-// (foundation plan, step 3). Owner: Member C.
-//
-// - Every check (alignment, then the memory map) runs before anything is read or changed,
-//   and raises UNALIGNED or BUS through fault() (fault.h).
-// - Writes are not logged here: Ammar's store() in memops.cpp adds to `writes` after a
-//   write returns.
 #include "memory.h"
 #include "fault.h"
 #include <cstring>

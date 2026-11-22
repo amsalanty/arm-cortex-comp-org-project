@@ -1,10 +1,3 @@
-// main.cpp: the command line (handout section 7). Owner: Member C.
-//
-//   iss [--disasm] [--trace FILE] [--max-instr N] [--seed N] [--cpu m0|m0plus] PROGRAM
-//
-// - --disasm: one objdump-style line per .text instruction, then exit 0.
-// - Exit codes: 0-252 program EXIT; 253 load error; 254 instruction limit; 255 fault.
-
 #include "cpu.h"
 #include "decoder.h"
 #include "loader.h"

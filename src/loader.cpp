@@ -1,11 +1,3 @@
-// loader.cpp: the readelf -x dump loader (foundation plan, step 3). Owner: Member C.
-//
-// Input format (handout section 7):
-// - The program is a `readelf -x` section dump.
-// - Use only lines starting with 0x (after leading spaces): an address, then up to four
-//   groups of hex bytes. Ignore the ASCII column at the end of the line.
-// - Bytes are stored in the order they appear (the dump is already little-endian byte order).
-// - A byte outside ROM/RAM is a load error: exit 253.
 #include "loader.h"
 #include "memory.h"
 #include <algorithm>

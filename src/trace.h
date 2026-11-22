@@ -1,8 +1,3 @@
-// trace.h: the --trace writer (foundation plan, step 6). Owner: Member C.
-//
-// Belongs here:
-// - Opening the trace file given by --trace FILE.
-// - The declaration of the function that writes one line per retired instruction.
 #pragma once
 #include <cstdint>
 

@@ -1,11 +1,3 @@
-// svc.cpp: the SVC service implementations. Owner: Member C.
-//
-// Matches refiss v1.1 (reference/course/refiss):
-// - Results go in r0 (r0/r1 for 64-bit results). Output goes to stdout unless noted.
-// - A fault inside a service (e.g. PUTS from an unmapped address) is reported at the SVC's
-//   pc, prints nothing, and the SVC gets no trace line.
-// - Memory a service writes (READ) is not added to `writes`, so it never shows in the trace.
-// - Not yet: the extensions CYCLES 0x31, RAND 0x32, DUMP_MEM 0x41.
 #include "svc.h"
 #include "cpu.h"
 #include "trace.h"

@@ -18,28 +18,25 @@
 #include "trace.h"
 #include <cstdlib>
 
-Cpu cpu;  // the one definition of the extern in cpu.h; as a global it starts all-zero
+Cpu cpu;  // as a global it starts all-zero
 
-// Power-on state, from the vector table the loader put at the start of ROM.
-void reset() 
-{
-    cpu.r[13] = read32(0x00000000) & ~3u;   // 1. sp: word 0, bits 1:0 cleared (sp is word-aligned)
+void reset() {
+    cpu.r[13] = read32(0x00000000) & ~3u;   // sp takes word 0, bits 1:0 cleared (word-aligned)
 
-    uint32_t vector = read32(0x00000004);   // 2. reset vector: where execution starts
-    fault_pc = vector;                      // 3. stored raw, so an INVSTATE fault reports it unchanged
-    cpu.r[15] = vector;
-    if (!(vector & 1)) fault("INVSTATE");   // 4. bit 0 must be 1: the M0 only runs Thumb code
-    cpu.r[15] = vector & ~1u;               // 5. the real instruction address
+    cpu.r[15] = read32(0x00000004);         // pc takes word 1, bit 0 must be 1 (Thumb)
+    fault_pc = cpu.r[15];                   // stored so an INVSTATE fault reports it unchanged
+    
+    if (!(cpu.r[15] & 1)) fault("INVSTATE");
+    cpu.r[15] &= ~1u;                       // pc = the real instruction address
 
-    cpu.r[14] = 0xFFFFFFFFu;                // 6. lr
+    cpu.r[14] = 0xFFFFFFFFu;                // lr = 0xFFFFFFFF
 
-    for (int i = 0; i < 13; i++) {          // 7. r0-r12, the flags, branched, instret
+    for (int i = 0; i < 13; i++) {          // zero all r0-r12
         cpu.r[i] = 0;
     }
-    cpu.n = cpu.z = cpu.c = cpu.v = false;
-    cpu.branched = false;
+    cpu.n = cpu.z = cpu.c = cpu.v = false;  // all flags clear
+    cpu.branched = false;                   // branched & instret initially none
     cpu.instret = 0;
-
 }
 
 // One instruction: fetch, decode, execute, advance pc, retire, trace.

@@ -12,6 +12,7 @@
 #include <cstdlib>
 
 static FILE* trace_file = nullptr;  // stays null without --trace: then trace_step does nothing
+static bool tracing = true;         // switched by TRACE_ON / TRACE_OFF
 
 static const char* const NAMES[15] = {
     "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7",
@@ -26,8 +27,13 @@ void trace_open(const char* path) {
     }
 }
 
+void trace_enable(bool on) {
+    tracing = on;
+}
+
+// step() calls this after the SVC ran, so TRACE_ON gets its own line and TRACE_OFF doesn't
 void trace_step(uint32_t pc, uint16_t h, uint16_t h2, int size, const uint32_t before[16]) {
-    if (!trace_file) return;
+    if (!trace_file || !tracing) return;
 
     // pc and the encoding: 4 hex digits, or 8 for a 32-bit instruction (BL)
     if (size == 4) fprintf(trace_file, "%08x %04x%04x", (unsigned)pc, h, h2);

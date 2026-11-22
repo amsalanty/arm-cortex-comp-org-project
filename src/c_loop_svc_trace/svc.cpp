@@ -5,9 +5,10 @@
 // - A fault inside a service (e.g. PUTS from an unmapped address) is reported at the SVC's
 //   pc, prints nothing, and the SVC gets no trace line.
 // - Memory a service writes (READ) is not added to `writes`, so it never shows in the trace.
-// - Not yet: the extensions CYCLES 0x31, RAND 0x32, DUMP_MEM 0x41, TRACE_ON/OFF 0x42/0x43.
+// - Not yet: the extensions CYCLES 0x31, RAND 0x32, DUMP_MEM 0x41.
 #include "svc.h"
 #include "cpu.h"
+#include "trace.h"
 #include <cstdio>
 #include <string>
 
@@ -144,6 +145,14 @@ int svc(uint32_t n) {
                 (unsigned)r[8], (unsigned)r[9], (unsigned)r[10], (unsigned)r[11],
                 (unsigned)r[12], (unsigned)r[13], (unsigned)r[14], (unsigned)r[15],
                 cpu.n, cpu.z, cpu.c, cpu.v);
+        break;
+
+    case 0x42:                                   // TRACE_ON: this SVC is traced
+        trace_enable(true);
+        break;
+
+    case 0x43:                                   // TRACE_OFF: this SVC is not
+        trace_enable(false);
         break;
 
     default:                                     // no such service

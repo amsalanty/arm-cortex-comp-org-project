@@ -55,11 +55,11 @@ void step() {
 /*********************************************************************************************************
 ** FETCH 
 **********************************************************************************************************/
-    uint16_t h = fetch16(pc);
+    uint16_t h = read16(pc);
     uint16_t h2 = 0;
     if (is32(h)) {
         fault_pc = pc + 2;   // if the second halfword faults, report its address
-        h2 = fetch16(pc + 2);      // get second helfword if instruction is BL (32-bit)
+        h2 = read16(pc + 2);      // get second helfword if instruction is BL (32-bit)
         fault_pc = pc;   // restore the fault_pc to the first halfword for the rest of the instruction
     }
 

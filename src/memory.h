@@ -17,7 +17,6 @@ void     write32(uint32_t addr, uint32_t v);
 void     write16(uint32_t addr, uint32_t v);
 void     write8(uint32_t addr, uint32_t v);
 
-uint16_t fetch16(uint32_t pc);   // instruction fetch, with fault checks
 uint16_t peek16(uint32_t addr);  // raw read with no fault checks, for --disasm
 
 bool load_byte(uint32_t addr, uint8_t value);  // false if addr is outside ROM/RAM (loader exits 253)

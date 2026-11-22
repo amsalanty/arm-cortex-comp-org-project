@@ -57,7 +57,11 @@ void step() {
 **********************************************************************************************************/
     uint16_t h = fetch16(pc);
     uint16_t h2 = 0;
-    if (is32(h)) h2 = fetch16(pc + 2);      // get second helfword if instruction is BL (32-bit)
+    if (is32(h)) {
+        fault_pc = pc + 2;   // if the second halfword faults, report its address
+        h2 = fetch16(pc + 2);      // get second helfword if instruction is BL (32-bit)
+        fault_pc = pc;   // restore the fault_pc to the first halfword for the rest of the instruction
+    }
 
 /*********************************************************************************************************
 ** DECODE 
@@ -77,7 +81,7 @@ void step() {
     if (!cpu.branched) cpu.r[15] = pc + in.size;  // branches set pc themselves
     cpu.branched = false;
 
-    cpu.instret++;                          // it retired: count it, then trace it
+    cpu.instret++;          // it retired: count it, then trace it
     trace_step(pc, h, h2, in.size, registers_before);
 
     if (exit_status >= 0) exit(exit_status);

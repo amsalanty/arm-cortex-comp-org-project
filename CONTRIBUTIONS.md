@@ -15,7 +15,10 @@
 ## CP2
 
 **Ammar ElSalanty**
-- LDR/STR (all word addressing modes), ADR, PUSH, POP
+- Decoder and disassembler in src/a_loads_stores/decoder.cpp (decode, disasm, disassemble), Op enum and Inst struct in src/decoder.h
+- M0 instructions outside the subset decode as UNDEF but still print objdump's name in --disasm
+- Loads and stores in src/memops.cpp: LDR, LDRB, LDRH, LDRSB, LDRSH, STR, STRB, STRH in every addressing mode (register + immediate, register + register, sp + immediate, pc-relative), and ADR
+- PUSH, POP (POP {pc} as a branch, INVSTATE on an even target), LDM, STM
 - Memory write logging for the trace
 
 **Amr Said**

@@ -511,7 +511,7 @@ void disassemble(uint32_t start, uint32_t end)
 	uint32_t addr = start;
 	while (addr < end)
 	{
-		// peek16 instead of fetch16 so a bad address prints junk instead of faulting
+		// peek16 instead of read16 so a bad address prints junk instead of faulting
 		uint16_t h = peek16(addr);
 		uint16_t h2 = is32(h) ? peek16(addr + 2) : 0;
 		Inst in = decode(addr, h, h2);

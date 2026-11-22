@@ -18,3 +18,10 @@
 //
 // Tests to check against refiss: taken and not-taken for every condition, a backward branch,
 // BL/BX call and return, BX to an even address (INVSTATE at the BX's own pc).
+
+#include "alu.h"
+
+// For now no branch op is handled, so everything returns false and step() reports UNDEFINED.
+bool exec_branch(Cpu&, const Inst&) {
+    return false;
+}

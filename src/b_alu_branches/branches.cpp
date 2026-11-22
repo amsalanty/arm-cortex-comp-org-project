@@ -1,27 +1,46 @@
-// branches.cpp: branches and calls. Owner: Member B.
-//
-// Belongs here: the branch half of exec_alu_branch(Cpu&, const Inst&).
-//
-// The pc rule the team agreed (cpu.h): a branch does all of its checks first, then writes
-// cpu.r[15] = target and sets cpu.branched = true; step() then leaves pc alone.
-// While a branch runs, cpu.r[15] still holds its own address, so "pc" in the manual is
-// address + 4.
-//
-// - BCOND (A6-110): taken when the condition holds on N Z C V (A6.3, A6-93);
-//   target = address + 4 + imm. Not taken: do nothing (step() adds 2).
-//   Cond 1110 and 1111 never reach here: the decoder makes them UNDEF and SVC.
-// - B (A6-110): target = address + 4 + imm, always taken.
-// - BL (A6-113, 32-bit, size 4): lr = (address + 4) | 1; target = address + 4 + imm.
-// - BX (A6-115): target = Rm. Bit 0 must be 1, else fault("INVSTATE") before pc changes;
-//   pc = target with bit 0 cleared.
-// - BLX register (A6-114): as BX, and lr = (address + 2) | 1.
-//
-// Tests to check against refiss: taken and not-taken for every condition, a backward branch,
-// BL/BX call and return, BX to an even address (INVSTATE at the BX's own pc).
+// branches.cpp - B, B<cond>, BL, BX, BLX
 
 #include "alu.h"
 
-// For now no branch op is handled, so everything returns false and step() reports UNDEFINED.
-bool exec_branch(Cpu&, const Inst&) {
-    return false;
+static void jump(Cpu& c, uint32_t target) {
+    c.r[15] = target;
+    c.branched = true;   // so step() doesn't add the size
+}
+
+// imm is the byte offset, already sign extended by the decoder
+bool exec_branch(Cpu& c, const Inst& in) {
+    uint32_t addr = c.r[15];   // pc in the manual = addr + 4
+
+    switch (in.op) {
+    case BCOND:
+        if (ConditionPassed(c, in.cond)) jump(c, addr + 4 + in.imm);
+        return true;
+
+    case B:
+        jump(c, addr + 4 + in.imm);
+        return true;
+
+    case BL:
+        c.r[14] = (addr + 4) | 1;   // BL is 4 bytes long
+        jump(c, addr + 4 + in.imm);
+        return true;
+
+    case BX: {
+        uint32_t target = read_reg(c, in.rm);
+        if ((target & 1) == 0) fault("INVSTATE");
+        jump(c, target & ~1u);
+        return true;
+    }
+
+    case BLX: {
+        uint32_t target = read_reg(c, in.rm);   // read before writing lr (blx lr)
+        if ((target & 1) == 0) fault("INVSTATE");
+        c.r[14] = (addr + 2) | 1;
+        jump(c, target & ~1u);
+        return true;
+    }
+
+    default:
+        return false;
+    }
 }

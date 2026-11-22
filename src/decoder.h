@@ -14,9 +14,9 @@ enum Op
 	LSL_I, LSR_I, ASR_I, ADD_R, SUB_R, ADD_I3, SUB_I3,
 	// 001xx
 	MOV_I, CMP_I, ADD_I8, SUB_I8,
-	// 010001xx
+	// 010000xxxx
 	AND, EOR, LSL_R, LSR_R, ASR_R, ADC, SBC, ROR, TST, NEG, CMP_R, CMN, ORR, MUL, BIC, MVN,
-	// 01001
+	// 010001xx
 	ADD_HI, CMP_HI, MOV_HI, BX, BLX,
 	// 01001
 	LDR_LIT,
@@ -53,13 +53,14 @@ enum Op
 struct Inst
 {
 	Op op = UNDEF;
+	uint32_t addr = 0;	// where it was fetched from, so disasm can print branch targets
 	int size = 2;		// in bytes
-	int d = 0;		// Rd
-	int n = 0;		// Rn
-	int m = 0;		// Rm
-	uint32_t imm = 0;	// immediate
-	int cond = 0;
-	int list = 0;		// bits 0-7 = r0-r7, bit 14 = lr, bit 15 = pc
+	int rd = 0;		// destination register number
+	int rn = 0;		// first source / base register number
+	int rm = 0;		// second source / offset register number
+	uint32_t imm = 0;	// immediate, already scaled and sign-extended
+	int cond = 0;		// condition for BCOND (0 = eq ... 13 = le)
+	int list = 0;		// register list: bits 0-7 = r0-r7, bit 14 = lr, bit 15 = pc
 	string text;		// objdump's text for real M0 instructions we don't support
 };
 
@@ -67,7 +68,7 @@ bool is32(uint16_t h);
 Inst decode(uint32_t addr, uint16_t h, uint16_t h2);
 string disasm(const Inst& in);
 void disassemble(uint32_t start, uint32_t end);
-bool exec_mem(Cpu& c, const Inst& in);
+bool exec_mem(Cpu& cpu, const Inst& in);
 bool exec_alu_branch(Cpu& c, const Inst& in);  // Part B: ALU and branches; false if not its op
 
 #endif

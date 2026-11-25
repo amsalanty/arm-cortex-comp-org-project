@@ -29,4 +29,8 @@
 - Member B tests in tests/amr: condition codes, shifts, ADC/SBC carry chains, MOV pc, BL/BX calls, branch range and BLX INVSTATE
 
 **Aya Noaman**
+- CPU in cpu.h/cpu.cpp, reset & fetch-decode-execute loop
+- Memory structure in memory.h/memory.cpp, read/write/peek functions
+- SVC implementation in svc.h/svc.cpp
+
 - 

@@ -3,7 +3,7 @@ using namespace std;
 
 vector<MemWrite> instruction_writes;
 
-// logging happens here and not in write32/16/8 because svc READ also writes memory and those writes aren't supposed to show up in the trace
+// logging is done here and not in write32/16/8 because svc READ also writes memory and those writes aren't supposed to show up in the trace
 static void store(uint32_t addr, int size, uint32_t val)
 {
 	if (size == 4)
@@ -15,70 +15,88 @@ static void store(uint32_t addr, int size, uint32_t val)
 	instruction_writes.push_back({addr, size, val});
 }
 
-// false means not ours, step() tries exec_alu_branch next
+// false means not one of our instructions
 bool exec_mem(Cpu& cpu, const Inst& in)
 {
 	uint32_t* reg = cpu.r;
 	uint32_t pc = reg[15] + 4;
 	switch (in.op)
 	{
-		case LDR_LIT:	// Align(pc, 4) like the manual
+		// Load Word PC Relative: ldr rd, [pc, #imm]
+		case LDR_LIT:
 			reg[in.rd] = read32((pc & ~3u) + in.imm);
 			break;
+		// Address Of Label: adr rd, label
 		case ADR:
 			reg[in.rd] = (pc & ~3u) + in.imm;
 			break;
+		// Store Word: str rd, [rn, rm]
 		case STR_R:
 			store(reg[in.rn] + reg[in.rm], 4, reg[in.rd]);
 			break;
+		// Store Halfword: strh rd, [rn, rm]
 		case STRH_R:
 			store(reg[in.rn] + reg[in.rm], 2, reg[in.rd] & 0xffff);
 			break;
+		// Store Byte: strb rd, [rn, rm]
 		case STRB_R:
 			store(reg[in.rn] + reg[in.rm], 1, reg[in.rd] & 0xff);
 			break;
+		// Load Word: ldr rd, [rn, rm]
 		case LDR_R:
 			reg[in.rd] = read32(reg[in.rn] + reg[in.rm]);
 			break;
+		// Load Halfword: ldrh rd, [rn, rm]
 		case LDRH_R:
 			reg[in.rd] = read16(reg[in.rn] + reg[in.rm]);
 			break;
+		// Load Byte: ldrb rd, [rn, rm]
 		case LDRB_R:
 			reg[in.rd] = read8(reg[in.rn] + reg[in.rm]);
 			break;
-		case LDRSH_R:	// the casts do the sign extension
+		// Load Signed Halfword: ldrsh rd, [rn, rm]
+		case LDRSH_R:
 			reg[in.rd] = (int16_t)read16(reg[in.rn] + reg[in.rm]);
 			break;
+		// Load Signed Byte: ldrsb rd, [rn, rm]
 		case LDRSB_R:
 			reg[in.rd] = (int8_t)read8(reg[in.rn] + reg[in.rm]);
 			break;
+		// Store Word: str rd, [rn, #imm]
 		case STR_I:
 			store(reg[in.rn] + in.imm, 4, reg[in.rd]);
 			break;
+		// Store Halfword: strh rd, [rn, #imm]
 		case STRH_I:
 			store(reg[in.rn] + in.imm, 2, reg[in.rd] & 0xffff);
 			break;
+		// Store Byte: strb rd, [rn, #imm]
 		case STRB_I:
 			store(reg[in.rn] + in.imm, 1, reg[in.rd] & 0xff);
 			break;
+		// Load Word: ldr rd, [rn, #imm]
 		case LDR_I:
 			reg[in.rd] = read32(reg[in.rn] + in.imm);
 			break;
+		// Load Halfword: ldrh rd, [rn, #imm]
 		case LDRH_I:
 			reg[in.rd] = read16(reg[in.rn] + in.imm);
 			break;
+		// Load Byte: ldrb rd, [rn, #imm]
 		case LDRB_I:
 			reg[in.rd] = read8(reg[in.rn] + in.imm);
 			break;
+		// Store Word On Stack: str rd, [sp, #imm]
 		case STR_SP:
 			store(reg[13] + in.imm, 4, reg[in.rd]);
 			break;
+		// Load Word From Stack: ldr rd, [sp, #imm]
 		case LDR_SP:
 			reg[in.rd] = read32(reg[13] + in.imm);
 			break;
+		// Push Registers: push {list}
 		case PUSH:
 		{
-			// lowest reg at the lowest address, so drop sp first and fill upwards
 			int count = __builtin_popcount(in.list);
 			uint32_t addr = reg[13] - 4 * count;
 			reg[13] = addr;
@@ -92,6 +110,7 @@ bool exec_mem(Cpu& cpu, const Inst& in)
 			}
 			break;
 		}
+		// Pop Registers: pop {list}
 		case POP:
 		{
 			uint32_t addr = reg[13];
@@ -113,7 +132,6 @@ bool exec_mem(Cpu& cpu, const Inst& in)
 			reg[13] = addr;
 			if (to_pc)
 			{
-				// has to fault before pc changes so FAULT reports the pop's own address
 				if (!(new_pc & 1))
 					fault("INVSTATE");
 				reg[15] = new_pc & ~1u;
@@ -121,6 +139,7 @@ bool exec_mem(Cpu& cpu, const Inst& in)
 			}
 			break;
 		}
+		// Store Multiple: stmia rn!, {list}
 		case STM:
 		{
 			uint32_t addr = reg[in.rn];
@@ -135,6 +154,7 @@ bool exec_mem(Cpu& cpu, const Inst& in)
 			reg[in.rn] = addr;
 			break;
 		}
+		// Load Multiple: ldmia rn!, {list}
 		case LDM:
 		{
 			uint32_t addr = reg[in.rn];
@@ -146,9 +166,35 @@ bool exec_mem(Cpu& cpu, const Inst& in)
 					addr += 4;
 				}
 			}
-			// base in the list keeps the loaded value, no writeback
 			if (!(in.list >> in.rn & 1))
 				reg[in.rn] = addr;
+			break;
+		}
+		// Sign Extend Byte: sxtb rd, rm
+		case SXTB:
+			reg[in.rd] = (int8_t)reg[in.rm];
+			break;
+		// Sign Extend Halfword: sxth rd, rm
+		case SXTH:
+			reg[in.rd] = (int16_t)reg[in.rm];
+			break;
+		// Zero Extend Byte: uxtb rd, rm
+		case UXTB:
+			reg[in.rd] = (uint8_t)reg[in.rm];
+			break;
+		// Zero Extend Halfword: uxth rd, rm
+		case UXTH:
+			reg[in.rd] = (uint16_t)reg[in.rm];
+			break;
+		// Reverse Bytes: rev rd, rm
+		case REV:
+		{
+			uint32_t m = reg[in.rm];
+			uint32_t d = m >> 24;
+			d += m << 24;
+			d += (m & 0xFF00) << 8;
+			d += (m & 0xFF0000) >> 8;
+			reg[in.rd] = d;
 			break;
 		}
 		default:

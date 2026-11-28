@@ -40,3 +40,6 @@
 **Ammar ElSalanty**
 - SXTB, SXTH, UXTB, UXTH and REV in src/memops.cpp
 - Member A tests in tests/ammar: LDM with the base in the list, signed vs unsigned byte/halfword loads, extends and REV, and an unaligned LDRH fault
+
+**Amr Said**
+- I accidentally completed Milestone 3 features during milestone 2

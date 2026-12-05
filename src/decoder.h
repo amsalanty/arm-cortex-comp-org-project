@@ -37,7 +37,7 @@ struct Inst
 	uint32_t addr = 0;
 	int size = 2;		// 4 only for bl
 	int rd = 0;
-	int rn = 0;		// base reg for loads/stores
+	int rn = 0;			// base reg for loads/stores
 	int rm = 0;
 	uint32_t imm = 0;	// already scaled and sign extended
 	int cond = 0;
@@ -50,6 +50,8 @@ Inst decode(uint32_t addr, uint16_t h, uint16_t h2);
 string disasm(const Inst& in);
 void disassemble(uint32_t start, uint32_t end);
 bool exec_mem(Cpu& cpu, const Inst& in);
+void dump_mem(uint32_t addr, uint32_t n);
+int mem_cycles(const Inst& in);
 bool exec_alu_branch(Cpu& c, const Inst& in);
 
 #endif

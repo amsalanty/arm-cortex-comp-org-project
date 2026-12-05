@@ -1,4 +1,5 @@
 #include "decoder.h"
+#include <cstdio>
 using namespace std;
 
 vector<MemWrite> instruction_writes;
@@ -201,4 +202,36 @@ bool exec_mem(Cpu& cpu, const Inst& in)
 			return false;
 	}
 	return true;
+}
+
+// extra cycles for data memory accesses: 1 per load/store, 1 per register for push/pop/ldm/stm
+int mem_cycles(const Inst& in)
+{
+	if (in.op == PUSH || in.op == POP || in.op == STM || in.op == LDM)
+	{
+		int count = 0;
+		for (int i = 0; i < 16; i++)
+			if (in.list & (1 << i))
+				count++;
+		return count;
+	}
+	if (in.op >= LDR_LIT && in.op <= LDR_SP)
+		return 1;
+	return 0;
+}
+
+// reads everything before printing so a bad address faults with nothing printed, like refiss
+void dump_mem(uint32_t addr, uint32_t n)
+{
+	vector<uint8_t> dump;
+	for (uint32_t i = 0; i < n; i++)
+		dump.push_back(read8(addr + i));
+	fflush(stdout);
+	for (uint32_t i = 0; i < n; i += 16)
+	{
+		fprintf(stderr, "%08x:", addr + i);
+		for (uint32_t j = i; j < n && j < i + 16; j++)
+			fprintf(stderr, " %02x", dump[j]);
+		fprintf(stderr, "\n");
+	}
 }

@@ -1,0 +1,16 @@
+Hex dump of section '.vectors':
+  0x00000000 00000420 01010000                   ... ....
+
+
+Hex dump of section '.text':
+  0x00000100 034811df 00200349 642222df 002000df .H... .Id"".. ..
+  0x00000110 18010000 fcff0320                   ....... 
+
+
+Hex dump of section '.rodata':
+  0x00000118 54686973 2070726f 6772616d 2077696c This program wil
+  0x00000128 6c207472 7920746f 20726561 6420746f l try to read to
+  0x00000138 6f206d61 6e792062 79746573 20626579 o many bytes bey
+  0x00000148 6f6e6420 52414d20 6c696d69 740a00   ond RAM limit..
+
+readelf: Warning: Section '.data' was not dumped because it does not exist

@@ -1,0 +1,9 @@
+Will attempt to write zero bytes with garbage pointer
+
+0
+Will attempt to write to a bad file descriptor
+
+-9
+Will attempt to write from ROM
+ 
+8

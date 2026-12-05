@@ -7,6 +7,27 @@
 
 static const uint32_t SVC_EBADF = 0xFFFFFFF7u;  // -9 (EBADF): a bad fd for READ/WRITE
 
+// ---- RAND: xorshift32, as refiss does it ----
+
+extern uint32_t opt_seed;          // --seed, parsed in main.cpp
+
+static uint32_t rand_state;
+static bool rand_started = false;  // takes opt_seed on the first call, after main has parsed it
+
+// --seed 0 is kept as 0 (refiss does the same), and then every RAND is 0
+static uint32_t next_rand() {
+    if (!rand_started) {
+        rand_state = opt_seed;
+        rand_started = true;
+    }
+    uint32_t x = rand_state;
+    x ^= x << 13;   // uint32_t: bits shifted past 31 are dropped
+    x ^= x >> 17;
+    x ^= x << 5;
+    rand_state = x;
+    return x;
+}
+
 // ---- stdin, with our own push-back (GETINT may have to give back two bytes) ----
 
 static vector<int> pushed;
@@ -142,6 +163,10 @@ int svc(uint32_t n) {
             r[1] = (uint32_t)(count >> 32);
             break;
         }
+
+        case 0x32:            // RAND: next xorshift32 value in r0, nothing else changes
+            r[0] = next_rand();
+            break;
 
         case 0x40:            // DUMP_REGS, to stderr
             fflush(stdout);

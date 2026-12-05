@@ -57,8 +57,6 @@ _start:
 	svc #0x11       @ print string
 	movs r0, r4
 	svc #0x12    @ print returned int
-	ldr r0, =newln
-	svc #0x11       @ print string
 
 	
 

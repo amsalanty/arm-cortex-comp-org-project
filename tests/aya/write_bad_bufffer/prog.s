@@ -9,7 +9,7 @@
 	.word _start            @ reset vector
 
 	.section .rodata
-intro: .asciz "Will attempt to write too many bytes from beyond RAM limit\n"
+intro: .asciz "Will attempt to write too many bytes from beyond RAM limit"
 	.text
 	.thumb_func
 	.global _start

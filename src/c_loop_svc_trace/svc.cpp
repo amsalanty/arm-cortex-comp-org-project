@@ -97,7 +97,7 @@ int svc(uint32_t n) {
             r[0] = read_int();  // reads a decimal integer from input, returns 0 if no digits were read
             break;
 
-        case 0x22: {            // READ(fd=r0, buf=r1, count=r2) -> bytes read
+        case 0x22: {            // READ bytes (fd=r0, buf=r1, count=r2) -> # of bytes read
             if (r[0] != 0) {    // stdin only, otherwise r[0] = -9 (bad file desc)
                 r[0] = SVC_EBADF;
                 break;
@@ -115,7 +115,7 @@ int svc(uint32_t n) {
             break;
         }
 
-        case 0x23: {                                 // WRITE(fd=r0, buf=r1, count=r2) -> count
+        case 0x23: {                                 // WRITE bytes (fd=r0, buf=r1, count=r2) -> # of bytes written
             if (r[0] != 1 && r[0] != 2) { r[0] = SVC_EBADF; break; }  // stdout or stderr only otherwise r[0] = -9
             
             string s;

@@ -1,10 +1,3 @@
-// trace.cpp: one trace line per retired instruction (foundation plan, step 6). Owner: Member C.
-//
-// Line format (handout section 7, matches refiss):
-//   <pc> <encoding> <changes> NZCV=<flags>
-// - Changed registers in the order r0..r12, sp, lr.
-// - Then memory writes in address order, as [addr]=value.
-// - A faulting instruction gets no line (fault() exits before step() calls trace_step).
 #include "trace.h"
 #include "cpu.h"
 #include <algorithm>
@@ -37,7 +30,7 @@ void trace_step(uint32_t pc, uint16_t h, uint16_t h2, int size, const uint32_t b
 
     // pc and the encoding: 4 hex digits, or 8 for a 32-bit instruction (BL)
     if (size == 4) fprintf(trace_file, "%08x %04x%04x", (unsigned)pc, h, h2);
-    else           fprintf(trace_file, "%08x %04x", (unsigned)pc, h);
+    else fprintf(trace_file, "%08x %04x", (unsigned)pc, h);
 
     // registers that changed, r0..r12, sp, lr (pc is never listed)
     for (int i = 0; i < 15; i++) {

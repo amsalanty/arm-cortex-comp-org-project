@@ -5,6 +5,8 @@
 #include <cstdlib>
 
 Cpu cpu;  // as a global it starts all-zero
+extern bool opt_m0plus;            // set by --cpu in main.cpp
+int mem_cycles(const Inst& in);    // Ammar's (memops.cpp); remove once decoder.h declares it
 
 void reset() {
     cpu.r[13] = read32(0x00000000) & ~3u;   // sp takes word 0, bits 1:0 cleared (word-aligned)
@@ -23,6 +25,7 @@ void reset() {
     cpu.n = cpu.z = cpu.c = cpu.v = false;  // all flags clear
     cpu.branched = false;         // branched & instret initially none
     cpu.instret = 0;
+    cpu.cycles = 0;
 }
 
 // One instruction: fetch, decode, execute, advance pc, retire, trace.
@@ -63,6 +66,16 @@ void step() {
     else if (in.op == SVC) exit_status = svc(in.imm);
     else if (in.op == NOP) { }
     else if (!exec_mem(cpu, in) && !exec_alu_branch(cpu, in)) fault("UNDEFINED");
+
+    // cycles: after execute (branched is only known now), before branched is cleared below.
+    // a faulting instruction never gets here
+    if (in.op == SVC) {
+        cpu.cycles += 1;                          // services cost 1, whatever they touch
+    } else {
+        cpu.cycles += 1 + mem_cycles(in);         // + one per data load/store
+        if (cpu.branched) cpu.cycles += opt_m0plus ? 1 : 2;   // pipeline refill
+        if (in.size == 4) cpu.cycles += 1;        // BL, the only 32-bit instruction
+    }
 
     if (!cpu.branched) cpu.r[15] = pc + in.size;  // branches set pc themselves
     cpu.branched = false;

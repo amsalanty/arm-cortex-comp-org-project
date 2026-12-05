@@ -136,6 +136,13 @@ int svc(uint32_t n) {
             break;
         }
 
+        case 0x31: {                                 // CYCLES: 64-bit count, this SVC included
+            uint64_t count = cpu.cycles + 1;         // step() adds the SVC's 1 after it returns
+            r[0] = (uint32_t)count;
+            r[1] = (uint32_t)(count >> 32);
+            break;
+        }
+
         case 0x40:            // DUMP_REGS, to stderr
             fflush(stdout);
             fprintf(stderr, "r0=%08x r1=%08x r2=%08x r3=%08x r4=%08x r5=%08x r6=%08x r7=%08x "
@@ -151,6 +158,14 @@ int svc(uint32_t n) {
 
         case 0x41:            // DUMP_MEM(addr=r0, n=r1), to stderr
             dump_mem(r[0], r[1]);
+            break;
+
+        case 0x42:            // TRACE_ON: this SVC is traced
+            trace_enable(true);
+            break;
+
+        case 0x43:            // TRACE_OFF: this SVC is not
+            trace_enable(false);
             break;
 
         default:             // no such service

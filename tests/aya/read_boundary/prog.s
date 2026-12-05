@@ -31,10 +31,14 @@ _start:
 	svc #0x11    @ print str
 	movs r0, r4
 	svc #0x12     @ print int
+	ldr r0, =newln
+	svc #0x11
 
 	movs r0, #0
 	movs r2, #4
 	svc #0x23   @ write bytes
+	ldr r0, =newln
+	svc #0x11   @ print str
 
 
 

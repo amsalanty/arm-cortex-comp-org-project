@@ -1,6 +1,7 @@
 #include "svc.h"
 #include "cpu.h"
 #include "trace.h"
+#include "decoder.h"    // dump_mem
 #include <cstdio>
 #include <string>
 
@@ -146,6 +147,10 @@ int svc(uint32_t n) {
                             (unsigned)r[12], (unsigned)r[13], (unsigned)r[14], (unsigned)r[15],
                             cpu.n, cpu.z, cpu.c, cpu.v
                     );
+            break;
+
+        case 0x41:            // DUMP_MEM(addr=r0, n=r1), to stderr
+            dump_mem(r[0], r[1]);
             break;
 
         default:             // no such service

@@ -21,7 +21,7 @@ _start:
 	ldr r0, =intro
 	svc #0x11       @ print string
 	movs r0, #0      @ r0 = fd = 0 = stdin
-	ldr r1, #0x2003FFFC         @ r1 = buffer start 4 bytes before end of RAM
+	ldr r1, =#0x2003FFFC         @ r1 = buffer start 4 bytes before end of RAM
 	movs r2, #100         @ r2 = count = 100 bytes
 	svc #0x22
 
@@ -34,10 +34,11 @@ _start:
 	ldr r0, =newln
 	svc #0x11
 
-	movs r0, r1
-	svc #0x11   @ print str
+	movs r0, #0
+	movs r2, #4
+	svc #0x23   @ write bytes
 	ldr r0, =newln
-	svc #0x11
+	svc #0x11   @ print str
 
 
 

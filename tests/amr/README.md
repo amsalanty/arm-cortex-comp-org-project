@@ -14,6 +14,8 @@ and exit 1. Find that address in the objdump to see which check failed.
 | bl_bx | BL, BX, BLX, nested calls, recursion, blx lr |
 | branch_range | biggest forward/backward offsets for B<cond>, B, BL |
 | fault_invstate_blx | blx to an even address |
+| cycles_demo | CYCLES extension: cycles for a loop with loads/stores, a BL and a BX; prints 97 on M0 |
+| cycles_demo_m0plus | the same program with `--cpu m0plus` (args.txt): prints 86, one less per taken branch |
 
 Run from `reference/course/public-tests`:
 

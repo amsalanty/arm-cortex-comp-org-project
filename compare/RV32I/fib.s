@@ -10,5 +10,7 @@ loop_f:
   add a0, a0, t0
   j loop_f
 done_f:
+  li a7, 1
+  ecall
   li a7, 10
   ecall

@@ -13,6 +13,7 @@ struct Cpu {
     bool n, z, c, v;
     bool branched;   // set when an instruction writes pc, so the loop doesn't add the size
     uint64_t instret; // instructions retired, for --max-instr
+    uint64_t cycles;  // clock cycles so far, for SVC CYCLES (64 bits: can pass 2^32)
 };
 
 extern Cpu cpu;

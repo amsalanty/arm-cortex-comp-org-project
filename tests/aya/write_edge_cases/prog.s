@@ -21,7 +21,7 @@ _start:
 	ldr r0, =zero
 	svc #0x11       @ print string
 	movs r0, #1      @ r0 = fd = 1 = stdout
-	ldr r1, =#0x20050000         @ r1 = garbage pointer
+	ldr r1, =0x20050000         @ r1 = garbage pointer
 	movs r2, #0        @ r2 = count = 0 bytes
 	svc #0x23      @ write should not fault
 	movs r4, r0
@@ -35,7 +35,7 @@ _start:
 	ldr r0, =badfd
 	svc #0x11       @ print string
 	movs r0, #3      @ r0 = fd = 3 = bad
-	ldr r1, =#0x20030000         @ r1 = random pointer in RAM
+	ldr r1, =0x20030000         @ r1 = random pointer in RAM
 	movs r2, #8        @ r2 = count = 8 bytes
 	svc #0x23      @ bad, should return -9
 	movs r4, r0
@@ -49,7 +49,7 @@ _start:
 	ldr r0, =rom
 	svc #0x11       @ print string
 	movs r0, #1      @ r0 = fd = 1 = bad
-	ldr r1, =#0x00000000         @ r1 = rom base pointer
+	ldr r1, =rom         @ r1 = pointer inside rodata (rom)
 	movs r2, #8        @ r2 = count = 8 bytes
 	svc #0x23      @ should be fine
 	movs r4, r0

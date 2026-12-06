@@ -3,16 +3,16 @@ Hex dump of section '.vectors':
 
 
 Hex dump of section '.text':
-  0x00000100 094811df 00200949 642222df 04000848 .H... .Id""....H
-  0x00000110 11df2000 12df0748 11df0020 042223df .. ....H... ."#.
-  0x00000120 044811df 002000df 38010000 fcff0320 .H... ..8...... 
-  0x00000130 51010000 75010000                   Q...u...
+  0x00000100 084811df 00200849 642222df 04000748 .H... .Id""....H
+  0x00000110 11df2000 12df0648 11df0020 042223df .. ....H... ."#.
+  0x00000120 002000df 34010000 fcff0320 4d010000 . ..4...... M...
+  0x00000130 71010000                            q...
 
 
 Hex dump of section '.rodata':
-  0x00000138 52656164 696e6720 66726f6d 20696e70 Reading from inp
-  0x00000148 75742066 696c650a 004e756d 62657220 ut file..Number 
-  0x00000158 6f662062 79746573 20726561 643a2000 of bytes read: .
-  0x00000168 42797465 73207265 61643a20 000a00   Bytes read: ...
+  0x00000134 52656164 696e6720 66726f6d 20696e70 Reading from inp
+  0x00000144 75742066 696c650a 004e756d 62657220 ut file..Number 
+  0x00000154 6f662062 79746573 20726561 643a2000 of bytes read: .
+  0x00000164 42797465 73207265 61643a20 000a00   Bytes read: ...
 
 readelf: Warning: Section '.data' was not dumped because it does not exist

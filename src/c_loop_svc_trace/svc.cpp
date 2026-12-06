@@ -125,6 +125,7 @@ int svc(uint32_t n) {
             }
 
             fwrite(s.data(), 1, s.size(), r[0] == 1 ? stdout : stderr);
+            fflush(r[0] == 1 ? stdout : stderr);
             r[0] = r[2];
             break;
         }

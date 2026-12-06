@@ -37,8 +37,6 @@ _start:
 	movs r0, #0
 	movs r2, #4
 	svc #0x23   @ write bytes
-	ldr r0, =newln
-	svc #0x11   @ print str
 
 
 

@@ -44,3 +44,12 @@
 
 **Aya Noaman**
 - Completed the remaining SVC functions
+
+## Final
+
+**Ammar ElSalanty**
+- DUMP_MEM (SVC 0x41): dump_mem in src/memops.cpp, hooked into svc.cpp, same output format as refiss
+- mem_cycles in src/memops.cpp: the extra cycle per data access for loads and stores, and one per register for PUSH, POP, LDM and STM
+- Thumb versions of the four comparison programs (strlen, bubble sort, recursive fib, 64-bit sum) with their dumps and counts in compare/thumb
+- Beat GCC bonus: hand-written popcount32 in bonus/popcount, fewer instructions than GCC -O2 on every input and 6 bytes smaller
+- Individual reflection in reflections/

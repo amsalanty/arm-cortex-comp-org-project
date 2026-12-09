@@ -1,39 +1,32 @@
 .data
-prompt: .asciz "\nPlease enter your sentence.\n"
-len: .asciz "\Length: "
-end: " characters\n"
-char: .space 1
+str: .asciz "hello world"
+newln: .asciz "\n"
 
 .text
 .global main
 main:
-	li a7, 4            # Service 4 = print string
-	la a0, prompt
-	ecall
+	la a0, str     # Load base memory address of 'str' into a0 (1st argument register)
+	call strlen     # Jump and Link: call 'strlen' and save return address in ra (x1)
 
-	li s9, 0			# initialize counter to 0
-	
-loop:
-	li a7, 12           # Service 12: Read char
-	la a0, char
+	li a7, 1     # print int
 	ecall
-	
-	beq a0, x0, done    # exit if null terminator
-	beq a0, s2, done    # exit if enter clicked
-	addi s9, s9, 1
-	j loop
-	
-done:
-	# print stuff
-	li a7, 4
-	la a0, len
-	ecall
-	li a7, 1
-	mv a0, s9
-	ecall
-	li a7, 4
-	la a0, end
+	la a0, newln
+	li a7, 4     # print string
 	ecall
 	
 	li a7, 10
 	ecall
+
+
+
+# in:  a0 = string address ("hello world")
+# out: a0 = length (11)
+strlen:
+	li t0, 0     # counter = 0
+strlen_loop:
+	add  t1, a0, t0     # Current char address = base a0 + offset t0
+	lbu  t2, 0(t1)
+	addi t0, t0, 1     # ++counter
+	bnez t2, strlen_loop      # continue loop until null terminator is read
+	addi a0, t0, -1     # Subtract 1 from t0 to exclude the null terminator and store length in a0
+	ret

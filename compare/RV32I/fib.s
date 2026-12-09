@@ -3,6 +3,7 @@ newln: .asciz "\n"
 .text
 .global main
 main:
+	li sp, 0x20040000
     li a0, 15
     call fib
 

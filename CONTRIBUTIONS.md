@@ -53,3 +53,8 @@
 - Thumb versions of the four comparison programs (strlen, bubble sort, recursive fib, 64-bit sum) with their dumps and counts in compare/thumb
 - Beat GCC bonus: hand-written popcount32 in bonus/popcount, fewer instructions than GCC -O2 on every input and 6 bytes smaller
 - Individual reflection in reflections/
+
+
+**Aya Noaman**
+- Completed the 4 individual thumb tests
+- Translated the 4 required programs from thumb to RV32I and C
